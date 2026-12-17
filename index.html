@@ -1,0 +1,1859 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>呪術廻戦 ファントムパレード 総合図鑑データベース</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@600;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base: #07070d;
+      --bg-panel: #10111c;
+      --bg-card: #151726;
+      --cursed-blue: #38bdf8;
+      --cursed-indigo: #6366f1;
+      --black-flash: #ef4444;
+    }
+
+    body {
+      background-color: var(--bg-base);
+      color: #f1f5f9;
+      font-family: 'Noto Sans JP', sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    .font-serif-jp {
+      font-family: 'Noto Serif JP', serif;
+    }
+
+    .bg-magic-circle {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 900px;
+      height: 900px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.06;
+      animation: rotateCircle 120s linear infinite;
+    }
+
+    @keyframes rotateCircle {
+      from { transform: translate(-50%, -50%) rotate(0deg); }
+      to { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+
+    .ambient-particles {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        radial-gradient(circle at 20% 30%, rgba(56, 189, 248, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 80% 70%, rgba(139, 92, 246, 0.08) 0%, transparent 45%);
+    }
+
+    .rarity-ssr {
+      position: relative;
+      background: linear-gradient(145deg, #1b1829 0%, #121320 100%);
+      border: 1.5px solid rgba(251, 191, 36, 0.75);
+      box-shadow:
+        0 0 18px rgba(251, 191, 36, 0.25),
+        inset 0 0 14px rgba(244, 114, 182, 0.15);
+    }
+    .rarity-ssr::before {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      border-radius: inherit;
+      padding: 2px;
+      background: linear-gradient(125deg, #fde047, #f472b6, #38bdf8, #fbbf24);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+      opacity: 0.85;
+    }
+    .rarity-ssr:hover {
+      box-shadow:
+        0 0 28px rgba(251, 191, 36, 0.48),
+        0 0 42px rgba(236, 72, 153, 0.22);
+      transform: translateY(-4px) scale(1.015);
+    }
+
+    .rarity-sr {
+      background: linear-gradient(145deg, #1a1429 0%, #11121e 100%);
+      border: 1.5px solid rgba(192, 132, 252, 0.75);
+      box-shadow:
+        0 0 15px rgba(168, 85, 247, 0.28),
+        inset 0 0 12px rgba(168, 85, 247, 0.12);
+    }
+    .rarity-sr:hover {
+      box-shadow: 0 0 25px rgba(192, 132, 252, 0.5);
+      transform: translateY(-4px) scale(1.015);
+    }
+
+    .rarity-r {
+      background: linear-gradient(145deg, #121c2b 0%, #0f131f 100%);
+      border: 1.5px solid rgba(56, 189, 248, 0.65);
+      box-shadow:
+        0 0 12px rgba(56, 189, 248, 0.22),
+        inset 0 0 10px rgba(56, 189, 248, 0.08);
+    }
+    .rarity-r:hover {
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.45);
+      transform: translateY(-4px) scale(1.015);
+    }
+
+    .card-transition {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+    }
+
+    .illust-fade {
+      animation: illustFadeIn 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes illustFadeIn {
+      0% {
+        opacity: 0.15;
+        filter: brightness(1.6) blur(3px);
+        transform: scale(1.02);
+      }
+      100% {
+        opacity: 1;
+        filter: brightness(1) blur(0);
+        transform: scale(1);
+      }
+    }
+
+    .tab-panel-enter {
+      animation: tabSlideIn 0.28s ease-out;
+    }
+    @keyframes tabSlideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #090a12; }
+    ::-webkit-scrollbar-thumb { background: #262a42; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3b4269; }
+  </style>
+</head>
+<body class="selection:bg-sky-500/30 selection:text-sky-200">
+  <canvas id="fx-canvas"></canvas>
+
+  <div class="ambient-particles"></div>
+  <svg class="bg-magic-circle" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="200" cy="200" r="190" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="6 4"/>
+    <circle cx="200" cy="200" r="165" stroke="#a855f7" stroke-width="0.8"/>
+    <polygon points="200,20 355,290 45,290" stroke="#38bdf8" stroke-width="1" fill="none"/>
+    <polygon points="200,380 355,110 45,110" stroke="#a855f7" stroke-width="1" fill="none"/>
+    <circle cx="200" cy="200" r="95" stroke="#fbbf24" stroke-width="0.8" stroke-dasharray="3 6"/>
+  </svg>
+
+  <header class="sticky top-0 z-40 backdrop-blur-md bg-[#080911]/85 border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="navigateTo('characters')">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-sky-500 via-indigo-600 to-purple-700 flex items-center justify-center shadow-lg shadow-sky-500/20 border border-sky-300/30">
+          <span class="font-serif-jp font-black text-white text-lg">呪</span>
+        </div>
+        <div>
+          <h1 class="font-serif-jp font-bold text-base sm:text-lg tracking-wider bg-gradient-to-r from-slate-100 via-sky-200 to-amber-200 bg-clip-text text-transparent">
+            ファンパレ 総合図鑑
+          </h1>
+          <p class="text-[11px] text-slate-400">Jujutsu Kaisen Phantom Parade Archive</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1.5 sm:gap-2 bg-slate-900/90 p-1 rounded-xl border border-slate-800">
+        <button id="nav-characters" onclick="navigateTo('characters')" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition">
+          キャラクター
+        </button>
+        <button id="nav-memories" onclick="navigateTo('memories')" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition">
+          廻想残滓
+        </button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button id="fx-toggle-btn" onclick="toggleEffect()" class="px-3 py-1.5 rounded-lg text-xs font-bold border transition flex items-center gap-1.5 bg-sky-500/15 border-sky-400/50 text-sky-300 hover:bg-sky-500/25">
+          <span id="fx-dot" class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+          <span id="fx-label">呪力エフェクト ON</span>
+        </button>
+        <button onclick="openDataModal()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500/15 border border-amber-400/50 text-amber-200 hover:bg-amber-500/25 transition">
+          データ連携
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="app-root" class="relative z-10 max-w-7xl mx-auto px-4 pt-5 pb-28"></main>
+
+  <div id="bottom-fixed-bar" class="hidden fixed bottom-0 inset-x-0 z-40 bg-[#090a13]/95 backdrop-blur-md border-t border-slate-800 px-4 py-3 shadow-[0_-8px_25px_rgba(0,0,0,0.75)]">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-3">
+      <button id="btn-back-list" onclick="backToList()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2">
+        <span>←</span>
+        <span id="btn-back-list-label">一覧へ戻る</span>
+      </button>
+      <button id="btn-back-prev" onclick="backToPreviousEntity()" class="hidden flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-indigo-600/30 hover:bg-indigo-600/45 border border-indigo-400/60 text-indigo-100 text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2">
+        <span>↩</span>
+        <span id="btn-back-prev-label">元のページへ戻る</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="data-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#111322] border border-slate-700 rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h2 class="font-serif-jp font-bold text-lg text-amber-200">スプレッドシートデータ連携</h2>
+        <button onclick="closeDataModal()" class="text-slate-400 hover:text-white text-xl px-2">✕</button>
+      </div>
+
+      <div class="space-y-3 text-xs sm:text-sm text-slate-300">
+        <p class="leading-relaxed">
+          Googleスプレッドシートを「ファイル → 共有 → ウェブに公開」に設定すると、全8シート（キャラクター・スキル・オートスキル・潜在解放・廻想残滓・編成マスター・編成メンバー・編成残滓）を自動読み込みします。
+        </p>
+        <div class="space-y-2">
+          <label class="block text-xs font-bold text-sky-300">Googleスプレッドシート URL または ID</label>
+          <input id="sheet-url-input" type="text" value="https://docs.google.com/spreadsheets/d/1ART5N_E5yqPRsvRvHaT1sM55eNYBfqfjwGLuAypp9j0/edit?gid=0#gid=0" placeholder="https://docs.google.com/spreadsheets/d/..." class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-sky-400" />
+          <button onclick="loadFromGoogleSheet()" id="btn-load-sheet" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-bold text-xs sm:text-sm shadow-lg transition">
+            スプレッドシートから一括読み込み
+          </button>
+        </div>
+
+        <div class="border-t border-slate-800 pt-3 space-y-2">
+          <label class="block text-xs font-bold text-purple-300">または CSVファイルをまとめて選択アップロード</label>
+          <p class="text-[11px] text-slate-400">※ファイル名にシート名（例：キャラクター.csv, スキル.csv など）を含めて選択してください</p>
+          <input type="file" id="csv-files-input" multiple accept=".csv" onchange="loadFromCsvFiles(event)" class="block w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-purple-600/30 file:text-purple-200 hover:file:bg-purple-600/40" />
+        </div>
+
+        <div id="load-status" class="text-xs text-emerald-300 bg-slate-950/80 p-3 rounded-xl border border-slate-800 hidden"></div>
+      </div>
+
+      <div class="flex justify-between items-center pt-2 border-t border-slate-800">
+        <button onclick="resetToSampleData()" class="text-xs text-slate-400 hover:text-slate-200 underline">
+          サンプルデータに戻す
+        </button>
+        <button onclick="closeDataModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold">
+          閉じる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_SHEET_ID = "1ART5N_E5yqPRsvRvHaT1sM55eNYBfqfjwGLuAypp9j0";
+
+    const MEMORY_TRAITS_26 = [
+      "HP回復",
+      "呪力回復",
+      "必殺ゲージ回復",
+      "復活状態",
+      "与ダメージアップ",
+      "被ダメージアップ",
+      "会心時与ダメージアップ",
+      "継続被ダメージアップ",
+      "ブレイクダメージ量アップ",
+      "与ダメージダウン",
+      "被ダメージダウン",
+      "体術アップ",
+      "体術ダウン",
+      "術式アップ",
+      "術式ダウン",
+      "必殺ゲージ上昇量アップ",
+      "会心/黒閃率アップ",
+      "会心抵抗ダウン",
+      "呪力消費効率アップ",
+      "特性耐性アップ",
+      "［撹乱］耐性アップ",
+      "攻撃引き付け",
+      "必中効果",
+      "暗闇無視",
+      "回避状態",
+      "隠密"
+    ];
+
+    function normId(val) {
+      if (val === null || val === undefined) return "";
+      return String(val)
+        .replace(/^\uFEFF/, "")
+        .replace(/[\uFEFF\u200B-\u200D\u3000\s]+/g, "")
+        .replace(/[Ａ-Ｚａ-ｚ０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0))
+        .trim()
+        .toUpperCase();
+    }
+
+    function normTrait(val) {
+      if (!val) return "";
+      return String(val)
+        .trim()
+        .replace(/\[/g, "［")
+        .replace(/\]/g, "］");
+    }
+
+    function splitMemoryTraits(rawTrait) {
+      if (!rawTrait) return [];
+      const text = String(rawTrait).trim();
+      if (!text) return [];
+
+      const matchedKnown = [];
+      let remaining = text;
+
+      for (const known of MEMORY_TRAITS_26) {
+        const variants = [
+          known,
+          known.replace(/［/g, "[").replace(/］/g, "]"),
+          known.replace(/［/g, "［").replace(/］/g, "］")
+        ];
+        if (variants.some(v => remaining.includes(v))) {
+          if (!matchedKnown.includes(known)) {
+            matchedKnown.push(known);
+          }
+          for (const v of variants) {
+            remaining = remaining.split(v).join("、");
+          }
+        }
+      }
+
+      const extraParts = remaining
+        .split(/[,、/／・|｜\n]+/)
+        .map(p => normTrait(p))
+        .filter(Boolean);
+
+      const combined = [...matchedKnown];
+      extraParts.forEach(ep => {
+        if (!combined.includes(ep)) combined.push(ep);
+      });
+      return combined;
+    }
+
+    function normalizeCharGroupKey(name) {
+      if (!name) return "";
+      return String(name)
+        .replace(/[\u3000\s]+/g, "")
+        .replace(/[Ａ-Ｚａ-ｚ０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0))
+        .trim();
+    }
+
+    function parseReleaseDateValue(rawDate) {
+      if (!rawDate) return null;
+      const cleaned = String(rawDate)
+        .trim()
+        .replace(/[年/.]/g, "-")
+        .replace(/月/g, "-")
+        .replace(/日/g, "")
+        .replace(/-+/g, "-")
+        .replace(/^-|-$/g, "");
+      if (!cleaned) return null;
+      const parts = cleaned.split("-");
+      if (parts.length === 3) {
+        const y = Number(parts[0]);
+        const m = Number(parts[1]);
+        const d = Number(parts[2]);
+        if (y > 1900 && m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+          return new Date(y, m - 1, d).getTime();
+        }
+      }
+      const ts = Date.parse(cleaned);
+      return Number.isNaN(ts) ? null : ts;
+    }
+
+    function pickField(row, keys) {
+      if (!row) return "";
+      const cleanKey = (k) => String(k || "")
+        .replace(/^\uFEFF/, "")
+        .replace(/[\uFEFF\u200B-\u200D\u3000\s]+/g, "")
+        .replace(/[Ａ-Ｚａ-ｚ０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0))
+        .trim();
+
+      for (const k of keys) {
+        if (row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== "") {
+          return String(row[k]).trim();
+        }
+      }
+
+      const normalizedEntries = Object.entries(row);
+      for (const k of keys) {
+        const targetKey = cleanKey(k);
+        const exact = normalizedEntries.find(([rk, rv]) =>
+          cleanKey(rk) === targetKey && rv !== undefined && rv !== null && String(rv).trim() !== ""
+        );
+        if (exact) return String(exact[1]).trim();
+      }
+
+      for (const k of keys) {
+        const targetKey = cleanKey(k);
+        if (!targetKey) continue;
+        const prefix = normalizedEntries.find(([rk, rv]) => {
+          const ck = cleanKey(rk);
+          return ck.startsWith(targetKey) && rv !== undefined && rv !== null && String(rv).trim() !== "";
+        });
+        if (prefix) return String(prefix[1]).trim();
+      }
+
+      return "";
+    }
+
+    function normalizeImageUrl(rawUrl, fallbackUrl = "") {
+      if (!rawUrl) return fallbackUrl;
+      let cleaned = String(rawUrl).trim().replace(/^【|】$/g, "").trim();
+      if (!cleaned) return fallbackUrl;
+
+      const lh3Match = cleaned.match(/lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/);
+      if (lh3Match) {
+        return `https://lh3.googleusercontent.com/d/${lh3Match[1]}`;
+      }
+
+      const fileMatch = cleaned.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      if (fileMatch) {
+        return `https://lh3.googleusercontent.com/d/${fileMatch[1]}`;
+      }
+
+      const idParamMatch = cleaned.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (idParamMatch) {
+        return `https://lh3.googleusercontent.com/d/${idParamMatch[1]}`;
+      }
+
+      if (/^[a-zA-Z0-9_-]{20,}$/.test(cleaned)) {
+        return `https://lh3.googleusercontent.com/d/${cleaned}`;
+      }
+
+      return cleaned;
+    }
+
+    const SAMPLE_DB = {
+      characters: [
+        {
+          キャラID: "C001",
+          キャラクター名: "五条 悟",
+          バージョン名: "蒼き最強",
+          レアリティ: "SSR",
+          属性: "夜",
+          特性: "術式",
+          役割: "アタッカー",
+          実装日: "2023-11-21",
+          キャラクター画像: "https://placehold.co/500x650/13182e/34d399?text=Gojo+Satoru+(Normal)",
+          覚醒2画像: "https://placehold.co/500x650/241438/f472b6?text=Gojo+Satoru+(Awaken+2)",
+          スキン: "https://placehold.co/500x650/292014/fbbf24?text=Gojo+Satoru+(Skin)",
+          基本説明: "現代最強の呪術師。無下限呪術によりあらゆる攻撃を無効化し、圧倒的な術式火力で敵を殲滅する。",
+          実装区分: "恒常"
+        }
+      ],
+      skills: [],
+      autoskills: [],
+      potentials: [],
+      memories: [],
+      teamMasters: [],
+      teamMembers: [],
+      teamMemories: []
+    };
+
+    let db = JSON.parse(JSON.stringify(SAMPLE_DB));
+    let state = {
+      view: 'characters',
+      selectedId: null,
+      historyStack: [],
+      scrollPositions: {
+        characters: 0,
+        memories: 0
+      },
+      lastClickedCardId: {
+        characters: null,
+        memories: null
+      },
+      charFilters: { search: '', rarity: 'ALL', element: 'ALL', trait: 'ALL' },
+      memFilters: { search: '', rarity: 'ALL', trait: 'ALL', traitMenuOpen: false },
+      activeDetailTab: 'skills',
+      activeIllustIndex: 0,
+      skillVariantSelection: {},
+      effectEnabled: true
+    };
+
+    try {
+      const saved = localStorage.getItem('fanpare_zukan_db_v4');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && parsed.characters && parsed.characters.length > 0) db = parsed;
+      }
+    } catch (e) {}
+
+    function getRarityClass(rarity) {
+      const r = (rarity || '').toUpperCase().trim();
+      if (r === 'SSR') return 'rarity-ssr';
+      if (r === 'SR') return 'rarity-sr';
+      return 'rarity-r';
+    }
+
+    function getRarityBadge(rarity) {
+      const r = (rarity || '').toUpperCase().trim();
+      if (r === 'SSR') {
+        return `<span class="px-2 py-0.5 rounded text-[11px] font-black tracking-wider bg-gradient-to-r from-amber-300 via-pink-300 to-sky-300 text-slate-950 shadow">SSR</span>`;
+      }
+      if (r === 'SR') {
+        return `<span class="px-2 py-0.5 rounded text-[11px] font-black tracking-wider bg-purple-500/30 border border-purple-400 text-purple-200">SR</span>`;
+      }
+      return `<span class="px-2 py-0.5 rounded text-[11px] font-black tracking-wider bg-sky-500/25 border border-sky-400 text-sky-200">R</span>`;
+    }
+
+    function getElementBadge(element) {
+      const el = (element || '').trim();
+      const map = {
+        '幻': 'bg-rose-500/20 text-rose-300 border-rose-500/50',
+        '影': 'bg-indigo-500/20 text-indigo-300 border-indigo-500/50',
+        '夜': 'bg-emerald-500/20 text-emerald-300 border-emerald-400/60',
+        '行': 'bg-amber-500/20 text-amber-300 border-amber-500/50'
+      };
+      const cls = map[el] || 'bg-slate-700/40 text-slate-200 border-slate-600';
+      return el ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold border ${cls}">${escapeHtml(el)}</span>` : '';
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function navigateTo(view, id = null, pushHistory = false, restoreScroll = false) {
+      if ((state.view === 'characters' || state.view === 'memories') && (view === 'character-detail' || view === 'memory-detail')) {
+        state.scrollPositions[state.view] = window.scrollY || window.pageYOffset || 0;
+        if (id) {
+          state.lastClickedCardId[state.view] = normId(id);
+        }
+      }
+
+      if (pushHistory && state.selectedId) {
+        const currentTitle = getEntityTitle(state.view, state.selectedId);
+        state.historyStack.push({
+          view: state.view,
+          id: state.selectedId,
+          label: currentTitle
+        });
+      } else if (!pushHistory) {
+        state.historyStack = [];
+      }
+
+      state.view = view;
+      state.selectedId = id;
+      state.activeIllustIndex = 0;
+      state.skillVariantSelection = {};
+      if (view === 'character-detail') state.activeDetailTab = 'skills';
+
+      render();
+
+      if (restoreScroll && (view === 'characters' || view === 'memories')) {
+        const targetCardId = state.lastClickedCardId[view];
+        const savedY = state.scrollPositions[view] || 0;
+        requestAnimationFrame(() => {
+          if (targetCardId) {
+            const cardEl = document.querySelector(`[data-card-id="${CSS.escape(targetCardId)}"]`);
+            if (cardEl) {
+              cardEl.scrollIntoView({ behavior: 'auto', block: 'center' });
+              return;
+            }
+          }
+          window.scrollTo({ top: savedY, behavior: 'auto' });
+        });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    function getEntityTitle(view, id) {
+      if (view === 'character-detail') {
+        const c = findCharacterById(id);
+        return c ? `${c.キャラクター名}${c.バージョン名 ? `（${c.バージョン名}）` : ''}` : '前のキャラ';
+      }
+      if (view === 'memory-detail') {
+        const m = findMemoryById(id);
+        return m ? m.残滓名 : '前の残滓';
+      }
+      return '前のページ';
+    }
+
+    function backToList() {
+      state.historyStack = [];
+      if (state.view === 'memory-detail') {
+        navigateTo('memories', null, false, true);
+      } else {
+        navigateTo('characters', null, false, true);
+      }
+    }
+
+    function backToPreviousEntity() {
+      if (state.historyStack.length === 0) return;
+      const prev = state.historyStack.pop();
+      state.view = prev.view;
+      state.selectedId = prev.id;
+      state.activeIllustIndex = 0;
+      state.skillVariantSelection = {};
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      render();
+    }
+
+    function findCharacterById(rawId) {
+      const target = normId(rawId);
+      if (!target) return null;
+      return db.characters.find(c => normId(pickField(c, ['キャラID', 'キャラクターID', 'ID'])) === target)
+          || db.characters.find(c => normId(pickField(c, ['キャラクター名', '名前'])) === target)
+          || null;
+    }
+
+    function findMemoryById(rawId) {
+      const target = normId(rawId);
+      if (!target) return null;
+      return db.memories.find(m => normId(pickField(m, ['残滓ID', '廻想残滓ID', 'ID'])) === target)
+          || db.memories.find(m => normId(pickField(m, ['残滓名', '名前'])) === target)
+          || null;
+    }
+
+    function orderCharactersByNameAndRelease(charRows) {
+      const withIndex = charRows.map((row, idx) => {
+        const name = pickField(row, ['キャラクター名', '名前']);
+        const groupKey = normalizeCharGroupKey(name) || `__ROW_${idx}`;
+        const dateTs = parseReleaseDateValue(pickField(row, ['実装日']));
+        return { row, originalIndex: idx, groupKey, dateTs };
+      });
+
+      const groupOrder = [];
+      const groupBuckets = new Map();
+
+      withIndex.forEach(item => {
+        if (!groupBuckets.has(item.groupKey)) {
+          groupBuckets.set(item.groupKey, []);
+          groupOrder.push(item.groupKey);
+        }
+        groupBuckets.get(item.groupKey).push(item);
+      });
+
+      const orderedRows = [];
+      groupOrder.forEach(key => {
+        const bucket = groupBuckets.get(key);
+        bucket.sort((a, b) => {
+          if (a.dateTs !== null && b.dateTs !== null) {
+            if (a.dateTs !== b.dateTs) return a.dateTs - b.dateTs;
+          } else if (a.dateTs !== null) {
+            return -1;
+          } else if (b.dateTs !== null) {
+            return 1;
+          }
+          return a.originalIndex - b.originalIndex;
+        });
+        bucket.forEach(entry => orderedRows.push(entry.row));
+      });
+
+      return orderedRows;
+    }
+
+    function render() {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('bg-sky-500/25', 'text-sky-200', 'border', 'border-sky-400/40');
+        btn.classList.add('text-slate-400', 'hover:text-slate-200');
+      });
+      const activeNavId = state.view.startsWith('memor') ? 'nav-memories' : 'nav-characters';
+      const activeNav = document.getElementById(activeNavId);
+      if (activeNav) {
+        activeNav.classList.remove('text-slate-400');
+        activeNav.classList.add('bg-sky-500/25', 'text-sky-200', 'border', 'border-sky-400/40');
+      }
+
+      const bottomBar = document.getElementById('bottom-fixed-bar');
+      const backListLabel = document.getElementById('btn-back-list-label');
+      const backPrevBtn = document.getElementById('btn-back-prev');
+      const backPrevLabel = document.getElementById('btn-back-prev-label');
+
+      if (state.view === 'character-detail' || state.view === 'memory-detail') {
+        bottomBar.classList.remove('hidden');
+        backListLabel.textContent = state.view === 'character-detail' ? 'キャラクター一覧へ戻る' : '廻想残滓一覧へ戻る';
+
+        if (state.historyStack.length > 0) {
+          const last = state.historyStack[state.historyStack.length - 1];
+          backPrevBtn.classList.remove('hidden');
+          backPrevLabel.textContent = `「${last.label}」へ戻る`;
+        } else {
+          backPrevBtn.classList.add('hidden');
+        }
+      } else {
+        bottomBar.classList.add('hidden');
+      }
+
+      const root = document.getElementById('app-root');
+      if (state.view === 'characters') root.innerHTML = renderCharacterList();
+      else if (state.view === 'character-detail') root.innerHTML = renderCharacterDetail(state.selectedId);
+      else if (state.view === 'memories') root.innerHTML = renderMemoryList();
+      else if (state.view === 'memory-detail') root.innerHTML = renderMemoryDetail(state.selectedId);
+    }
+
+    function renderCharacterList() {
+      const { search, rarity, element, trait } = state.charFilters;
+      const traits = ['ALL', ...new Set(db.characters.map(c => pickField(c, ['特性'])).filter(Boolean))];
+      const fallbackChar = 'https://placehold.co/400x500/111827/64748b?text=No+Image';
+
+      const filtered = db.characters.filter(c => {
+        const cRarity = pickField(c, ['レアリティ']).toUpperCase();
+        const cElement = pickField(c, ['属性']);
+        const cTrait = pickField(c, ['特性']);
+        const cName = pickField(c, ['キャラクター名', '名前']);
+        const cVer = pickField(c, ['バージョン名']);
+        const cRole = pickField(c, ['役割']);
+
+        if (rarity !== 'ALL' && cRarity !== rarity) return false;
+        if (element !== 'ALL' && cElement !== element) return false;
+        if (trait !== 'ALL' && cTrait !== trait) return false;
+        if (search) {
+          const q = search.toLowerCase();
+          const hit = cName.toLowerCase().includes(q) ||
+                      cVer.toLowerCase().includes(q) ||
+                      cRole.toLowerCase().includes(q);
+          if (!hit) return false;
+        }
+        return true;
+      });
+
+      const sortedFiltered = orderCharactersByNameAndRelease(filtered);
+
+      return `
+        <section class="space-y-5">
+          <div class="bg-[#101220]/90 border border-slate-800 rounded-2xl p-4 space-y-3 shadow-xl">
+            <div class="flex flex-col sm:flex-row gap-3">
+              <input
+                type="text"
+                value="${escapeHtml(search)}"
+                oninput="state.charFilters.search = this.value; render();"
+                placeholder="キャラクター名・バージョン名・役割で検索..."
+                class="flex-1 px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-slate-100 focus:outline-none focus:border-sky-400"
+              />
+              <div class="flex flex-wrap gap-1.5 items-center">
+                <span class="text-xs text-slate-400 mr-1">レア:</span>
+                ${['ALL', 'SSR', 'SR', 'R'].map(r => `
+                  <button onclick="state.charFilters.rarity='${r}'; render();"
+                    class="px-3 py-1.5 rounded-lg text-xs font-bold border transition ${rarity === r ? 'bg-amber-400/20 border-amber-300 text-amber-200' : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200'}">
+                    ${r === 'ALL' ? 'すべて' : r}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-800/80">
+              <div class="flex flex-wrap gap-1.5 items-center">
+                <span class="text-xs text-slate-400 mr-1">属性:</span>
+                ${['ALL', '幻', '影', '夜', '行'].map(el => {
+                  const activeCls = el === '夜'
+                    ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200'
+                    : 'bg-sky-500/25 border-sky-400 text-sky-200';
+                  return `
+                    <button onclick="state.charFilters.element='${el}'; render();"
+                      class="px-3 py-1 rounded-lg text-xs font-bold border transition ${element === el ? activeCls : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200'}">
+                      ${el === 'ALL' ? '全属性' : el}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+
+              <div class="flex flex-wrap gap-1.5 items-center">
+                <span class="text-xs text-slate-400 mr-1">特性:</span>
+                ${traits.map(tr => `
+                  <button onclick="state.charFilters.trait='${escapeHtml(tr)}'; render();"
+                    class="px-2.5 py-1 rounded-lg text-xs font-bold border transition ${trait === tr ? 'bg-purple-500/25 border-purple-400 text-purple-200' : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200'}">
+                    ${tr === 'ALL' ? '全特性' : escapeHtml(tr)}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs text-slate-400 px-1">
+            <span>該当キャラクター：<strong class="text-sky-300">${sortedFiltered.length}</strong> 体（同一キャラ名ごとにまとめて実装順表示）</span>
+            <span>カードを選択して詳細を表示</span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 sm:gap-4">
+            ${sortedFiltered.map(c => {
+              const cid = pickField(c, ['キャラID', 'キャラクターID', 'ID']);
+              const cName = pickField(c, ['キャラクター名', '名前']);
+              const cVer = pickField(c, ['バージョン名']);
+              const cRarity = pickField(c, ['レアリティ']);
+              const cElement = pickField(c, ['属性']);
+              const cTrait = pickField(c, ['特性']);
+              const cImg = pickField(c, ['キャラクター画像', '画像']);
+              const imgSrc = normalizeImageUrl(cImg, fallbackChar);
+
+              return `
+                <div data-card-id="${escapeHtml(normId(cid))}"
+                  onclick="navigateTo('character-detail', '${escapeHtml(cid)}')"
+                  class="${getRarityClass(cRarity)} card-transition rounded-2xl overflow-hidden cursor-pointer flex flex-col group">
+                  <div class="relative aspect-[4/5] bg-slate-950 overflow-hidden">
+                    <img
+                      src="${escapeHtml(imgSrc)}"
+                      alt="${escapeHtml(cName)}"
+                      class="w-full h-full object-cover object-top group-hover:scale-105 transition duration-500"
+                      onerror="this.src='${fallbackChar}'"
+                    />
+                    <div class="absolute inset-0 bg-gradient-to-t from-[#0b0d17] via-transparent to-black/30"></div>
+                    <div class="absolute top-2 left-2 flex items-center gap-1.5">
+                      ${getRarityBadge(cRarity)}
+                    </div>
+                    <div class="absolute top-2 right-2 flex items-center gap-1">
+                      ${getElementBadge(cElement)}
+                    </div>
+                    ${cTrait ? `
+                      <div class="absolute bottom-2 right-2">
+                        <span class="px-2 py-0.5 rounded bg-slate-950/85 border border-slate-700 text-[10px] font-bold text-slate-200">
+                          ${escapeHtml(cTrait)}
+                        </span>
+                      </div>
+                    ` : ''}
+                  </div>
+
+                  <div class="p-3 flex-1 flex flex-col justify-between bg-[#0e101c]/95">
+                    <div>
+                      <p class="text-[11px] text-sky-300/90 font-medium truncate">
+                        ${cVer ? `［${escapeHtml(cVer)}］` : '&nbsp;'}
+                      </p>
+                      <h3 class="font-serif-jp font-bold text-sm sm:text-base text-slate-100 truncate mt-0.5">
+                        ${escapeHtml(cName)}
+                      </h3>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderCharacterDetail(charId) {
+      const char = findCharacterById(charId);
+      if (!char) return `<div class="p-8 text-center text-slate-400">キャラクターデータが見つかりませんでした。</div>`;
+
+      const canonicalId = normId(pickField(char, ['キャラID', 'キャラクターID', 'ID']) || charId);
+      const cName = pickField(char, ['キャラクター名', '名前']);
+      const cVer = pickField(char, ['バージョン名']);
+      const cRarity = pickField(char, ['レアリティ']);
+      const cElement = pickField(char, ['属性']);
+      const cTrait = pickField(char, ['特性']);
+      const cRole = pickField(char, ['役割']);
+      const cImplType = pickField(char, ['実装区分']);
+      const cDesc = pickField(char, ['基本説明', '説明']);
+      const cDate = pickField(char, ['実装日']);
+      const cImg = pickField(char, ['キャラクター画像', '画像']);
+      const cAwaken2 = pickField(char, ['覚醒2画像', '覚醒2']);
+      const cSkin = pickField(char, ['スキン', 'スキン画像']);
+
+      const fallbackChar = 'https://placehold.co/500x650/111827/64748b?text=No+Image';
+      const illusts = [];
+      if (cImg) illusts.push({ label: '通常', url: normalizeImageUrl(cImg, fallbackChar) });
+      if (cAwaken2) illusts.push({ label: '覚醒2', url: normalizeImageUrl(cAwaken2, fallbackChar) });
+      if (cSkin) illusts.push({ label: 'スキン', url: normalizeImageUrl(cSkin, fallbackChar) });
+      if (illusts.length === 0) {
+        illusts.push({ label: '通常', url: fallbackChar });
+      }
+      if (state.activeIllustIndex >= illusts.length) state.activeIllustIndex = 0;
+      const currentIllust = illusts[state.activeIllustIndex];
+
+      const charSkills = db.skills.filter(s => normId(pickField(s, ['キャラID', 'キャラクターID', 'ID'])) === canonicalId);
+      const charAutoSkills = db.autoskills.filter(a => normId(pickField(a, ['キャラID', 'キャラクターID', 'ID'])) === canonicalId);
+      const charPotentials = db.potentials.filter(p => normId(pickField(p, ['キャラID', 'キャラクターID', 'ID'])) === canonicalId);
+      const charSpPotentials = charPotentials.filter(p => pickField(p, ['潜在解放区分', '区分']) === 'SP');
+      const charNormalPotentials = charPotentials.filter(p => pickField(p, ['潜在解放区分', '区分']) !== 'SP');
+
+      return `
+        <article class="max-w-4xl mx-auto space-y-5">
+          <div class="${getRarityClass(cRarity)} rounded-3xl p-4 sm:p-6 shadow-2xl">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+              <div class="md:col-span-5 flex flex-col items-center space-y-3">
+                <div onclick="cycleIllust(${illusts.length})"
+                  title="${illusts.length > 1 ? 'タップでイラスト切替' : ''}"
+                  class="relative w-full max-w-[300px] aspect-[4/5] rounded-2xl overflow-hidden bg-slate-950 border border-slate-700/80 shadow-xl ${illusts.length > 1 ? 'cursor-pointer group' : ''}">
+                  <img
+                    key="${currentIllust.url}"
+                    src="${escapeHtml(currentIllust.url)}"
+                    alt="${escapeHtml(cName)} - ${currentIllust.label}"
+                    class="illust-fade w-full h-full object-cover object-top"
+                    onerror="this.src='${fallbackChar}'"
+                  />
+                  <div class="absolute top-2.5 left-2.5">
+                    ${getRarityBadge(cRarity)}
+                  </div>
+                  ${illusts.length > 1 ? `
+                    <div class="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-full bg-black/75 backdrop-blur border border-sky-400/50 text-[11px] font-bold text-sky-200 flex items-center gap-1">
+                      <span>↻</span>
+                      <span>イラスト切替</span>
+                    </div>
+                  ` : ''}
+                </div>
+
+                ${illusts.length > 1 ? `
+                  <div class="flex flex-wrap justify-center gap-1.5">
+                    ${illusts.map((item, idx) => `
+                      <button onclick="state.activeIllustIndex=${idx}; render();"
+                        class="px-3 py-1 rounded-lg text-xs font-bold border transition ${state.activeIllustIndex === idx ? 'bg-sky-500/30 border-sky-300 text-white shadow shadow-sky-500/20' : 'bg-slate-900/90 border-slate-700 text-slate-400 hover:text-slate-200'}">
+                        ${escapeHtml(item.label)}
+                      </button>
+                    `).join('')}
+                  </div>
+                ` : ''}
+              </div>
+
+              <div class="md:col-span-7 space-y-4">
+                <div>
+                  ${cVer ? `<p class="text-xs sm:text-sm font-bold text-sky-300">［${escapeHtml(cVer)}］</p>` : ''}
+                  <h2 class="font-serif-jp font-black text-2xl sm:text-3xl text-white tracking-wide mt-0.5">
+                    ${escapeHtml(cName)}
+                  </h2>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                  ${getElementBadge(cElement)}
+                  ${cTrait ? `<span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-slate-800 border border-slate-600 text-slate-200">特性：${escapeHtml(cTrait)}</span>` : ''}
+                  ${cRole ? `<span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-indigo-500/20 border border-indigo-400/50 text-indigo-200">役割：${escapeHtml(cRole)}</span>` : ''}
+                  ${cImplType ? `<span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-amber-500/15 border border-amber-400/40 text-amber-200">${escapeHtml(cImplType)}</span>` : ''}
+                </div>
+
+                ${cDesc ? `
+                  <div class="p-3.5 rounded-2xl bg-slate-950/75 border border-slate-800 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                    ${escapeHtml(cDesc)}
+                  </div>
+                ` : ''}
+
+                ${cDate ? `<p class="text-[11px] text-slate-400">実装日：${escapeHtml(cDate)}</p>` : ''}
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-[#101220] p-1.5 rounded-2xl border border-slate-800 sticky top-[62px] z-30 shadow-lg">
+            ${[
+              { id: 'skills', label: 'スキル（必殺含む）' },
+              { id: 'autoskills', label: `オートスキル（SP含む）${charAutoSkills.length ? ` (${charAutoSkills.length})` : ''}` },
+              { id: 'potentials', label: '潜在解放' },
+              { id: 'teams', label: 'おすすめ編成' }
+            ].map(t => `
+              <button onclick="state.activeDetailTab='${t.id}'; render();"
+                class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition text-center ${state.activeDetailTab === t.id ? 'bg-gradient-to-r from-sky-600/80 to-indigo-600/80 text-white border border-sky-300/50 shadow' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'}">
+                ${t.label}
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="tab-panel-enter">
+            ${state.activeDetailTab === 'skills' ? renderSkillsTab(charSkills) : ''}
+            ${state.activeDetailTab === 'autoskills' ? renderAutoSkillsTab(charAutoSkills, charSpPotentials, canonicalId) : ''}
+            ${state.activeDetailTab === 'potentials' ? renderPotentialsTab(charNormalPotentials) : ''}
+            ${state.activeDetailTab === 'teams' ? renderCharacterTeamsTab(canonicalId) : ''}
+          </div>
+        </article>
+      `;
+    }
+
+    function cycleIllust(total) {
+      if (total <= 1) return;
+      state.activeIllustIndex = (state.activeIllustIndex + 1) % total;
+      render();
+    }
+
+    function renderSkillsTab(skills) {
+      if (skills.length === 0) {
+        return `<div class="p-8 text-center rounded-2xl bg-[#101220] border border-slate-800 text-slate-400 text-sm">登録されているスキルデータがありません。</div>`;
+      }
+
+      const orderPriority = ['スキル1', 'スキル2', 'スキル3', '必殺スキル', '連携必殺', '共闘スキル'];
+      const nonCoopSkills = skills.filter(s => pickField(s, ['スキル番号']) !== '共闘スキル');
+      const coopSkills = skills.filter(s => pickField(s, ['スキル番号']) === '共闘スキル');
+
+      const grouped = {};
+      nonCoopSkills.forEach(s => {
+        const key = pickField(s, ['スキル番号']) || 'その他';
+        if (!grouped[key]) grouped[key] = [];
+        grouped[key].push(s);
+      });
+
+      const sortedKeys = Object.keys(grouped).sort((a, b) => {
+        const ia = orderPriority.indexOf(a);
+        const ib = orderPriority.indexOf(b);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      });
+
+      let html = `<div class="space-y-4">`;
+
+      sortedKeys.forEach(slotKey => {
+        const variants = grouped[slotKey];
+        const hasVariants = variants.length > 1;
+        const selectedIdx = state.skillVariantSelection[slotKey] || 0;
+        const currentSkill = variants[selectedIdx] || variants[0];
+        const skillType = pickField(currentSkill, ['スキル種類']);
+        const isUltimate = skillType.includes('必殺') || slotKey.includes('必殺');
+
+        html += `
+          <div class="rounded-2xl bg-[#111322] border ${isUltimate ? 'border-amber-400/50 shadow-[0_0_18px_rgba(251,191,36,0.12)]' : 'border-slate-800'} p-4 sm:p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-lg text-xs font-black ${isUltimate ? 'bg-amber-500/20 text-amber-200 border border-amber-400/50' : 'bg-sky-500/20 text-sky-200 border border-sky-400/40'}">
+                  ${escapeHtml(slotKey)}
+                </span>
+                <span class="text-[11px] text-slate-400">${escapeHtml(skillType)}</span>
+              </div>
+
+              ${hasVariants ? `
+                <div class="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-700">
+                  ${variants.map((v, idx) => {
+                    const tabLabel = `変化${idx + 1}`;
+                    return `
+                      <button onclick="state.skillVariantSelection['${escapeHtml(slotKey)}']=${idx}; render();"
+                        class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${selectedIdx === idx ? 'bg-purple-600 text-white shadow' : 'text-slate-400 hover:text-slate-200'}">
+                        ${tabLabel}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              ` : ''}
+            </div>
+
+            ${renderSingleSkillCardBody(currentSkill)}
+          </div>
+        `;
+      });
+
+      if (coopSkills.length > 0) {
+        html += `
+          <div class="pt-2 space-y-3">
+            <h3 class="text-xs font-bold tracking-wider text-purple-300 flex items-center gap-2 px-1">
+              <span class="w-1.5 h-4 rounded bg-purple-400"></span>
+              共闘スキル（独立スキル）
+            </h3>
+            ${coopSkills.map((cs, i) => `
+              <div class="rounded-2xl bg-[#131224] border border-purple-500/40 p-4 sm:p-5 space-y-3">
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-lg text-xs font-black bg-purple-500/20 text-purple-200 border border-purple-400/50">
+                    共闘スキル ${coopSkills.length > 1 ? `#${i + 1}` : ''}
+                  </span>
+                  <span class="text-[11px] text-slate-400">${escapeHtml(pickField(cs, ['スキル種類']) || 'スキル')}</span>
+                </div>
+                ${renderSingleSkillCardBody(cs)}
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      html += `</div>`;
+      return html;
+    }
+
+    function renderSingleSkillCardBody(s) {
+      const sName = pickField(s, ['スキル名', '名前']);
+      const sCost = pickField(s, ['消費呪力']);
+      const sDesc = pickField(s, ['スキル説明', '説明']);
+      const sMult = pickField(s, ['スキル倍率', '倍率']);
+      const sTarget = pickField(s, ['効果対象', '対象']);
+      const sTurns = pickField(s, ['効果ターン', 'ターン']);
+      const sCond = pickField(s, ['発動条件', '条件']);
+      const sAdd = pickField(s, ['追加効果']);
+
+      return `
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h4 class="font-serif-jp font-bold text-base sm:text-lg text-white">${escapeHtml(sName)}</h4>
+            ${sCost && sCost !== '-' ? `
+              <span class="px-2.5 py-0.5 rounded-full bg-indigo-950 border border-indigo-400/50 text-xs font-bold text-sky-300">
+                消費呪力：${escapeHtml(sCost)}
+              </span>
+            ` : ''}
+          </div>
+
+          <p class="text-xs sm:text-sm text-slate-200 leading-relaxed bg-slate-950/60 p-3 rounded-xl border border-slate-800/80">
+            ${escapeHtml(sDesc)}
+          </p>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            ${sMult ? `<div class="bg-slate-900/90 px-2.5 py-1.5 rounded-lg border border-slate-800"><span class="text-slate-400 block text-[10px]">倍率</span><strong class="text-amber-300">${escapeHtml(sMult)}</strong></div>` : ''}
+            ${sTarget ? `<div class="bg-slate-900/90 px-2.5 py-1.5 rounded-lg border border-slate-800"><span class="text-slate-400 block text-[10px]">対象</span><strong class="text-slate-200">${escapeHtml(sTarget)}</strong></div>` : ''}
+            ${sTurns ? `<div class="bg-slate-900/90 px-2.5 py-1.5 rounded-lg border border-slate-800"><span class="text-slate-400 block text-[10px]">ターン</span><strong class="text-slate-200">${escapeHtml(sTurns)}</strong></div>` : ''}
+            ${sCond ? `<div class="bg-slate-900/90 px-2.5 py-1.5 rounded-lg border border-slate-800"><span class="text-slate-400 block text-[10px]">発動条件</span><strong class="text-sky-200">${escapeHtml(sCond)}</strong></div>` : ''}
+          </div>
+
+          ${sAdd ? `
+            <div class="text-xs text-emerald-300 bg-emerald-950/30 border border-emerald-500/30 px-3 py-2 rounded-xl">
+              <strong>追加効果：</strong>${escapeHtml(sAdd)}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function renderAutoSkillsTab(autoskills, spPotentials, canonicalId = '') {
+      if (autoskills.length === 0 && spPotentials.length === 0) {
+        return `<div class="p-8 text-center rounded-2xl bg-[#101220] border border-slate-800 text-slate-400 text-sm">登録されているオートスキルがありません。</div>`;
+      }
+
+      return `
+        <div class="space-y-4">
+          ${autoskills.map(a => {
+            const aId = pickField(a, ['オートスキルID', 'ID']);
+            const aName = pickField(a, ['オートスキル名', 'スキル名', '名前']) || 'オートスキル';
+            const aDesc = pickField(a, ['スキル説明', '説明', '効果説明']);
+            const aCond = pickField(a, ['発動条件', '条件']);
+            const aTarget = pickField(a, ['効果対象', '対象']);
+            const aContent = pickField(a, ['効果内容', '内容']);
+            const aAmount = pickField(a, ['効果量', '量']);
+            const aTurns = pickField(a, ['効果ターン', 'ターン']);
+            const aNote = pickField(a, ['備考', 'メモ']);
+
+            return `
+              <div class="rounded-2xl bg-[#111322] border border-slate-800 p-4 sm:p-5 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-400/40">オートスキル</span>
+                    <h4 class="font-serif-jp font-bold text-base text-white">${escapeHtml(aName)}</h4>
+                  </div>
+                  ${aId ? `<span class="text-[11px] font-mono text-slate-500">${escapeHtml(aId)}</span>` : ''}
+                </div>
+                ${aDesc ? `
+                  <p class="text-xs sm:text-sm text-slate-200 leading-relaxed bg-slate-950/60 p-3 rounded-xl border border-slate-800/80 whitespace-pre-line">
+                    ${escapeHtml(aDesc)}
+                  </p>
+                ` : ''}
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                  ${aCond ? `<div class="bg-slate-900 px-2.5 py-1.5 rounded-lg"><span class="text-slate-400 block text-[10px]">発動条件</span><strong class="text-slate-200">${escapeHtml(aCond)}</strong></div>` : ''}
+                  ${aTarget ? `<div class="bg-slate-900 px-2.5 py-1.5 rounded-lg"><span class="text-slate-400 block text-[10px]">効果対象</span><strong class="text-slate-200">${escapeHtml(aTarget)}</strong></div>` : ''}
+                  ${aContent ? `<div class="bg-slate-900 px-2.5 py-1.5 rounded-lg"><span class="text-slate-400 block text-[10px]">効果内容</span><strong class="text-sky-300">${escapeHtml(aContent)}</strong></div>` : ''}
+                  ${(aAmount || aTurns) ? `<div class="bg-slate-900 px-2.5 py-1.5 rounded-lg"><span class="text-slate-400 block text-[10px]">効果量 / ターン</span><strong class="text-amber-300">${escapeHtml(aAmount || '-')} ${aTurns ? `(${escapeHtml(aTurns)})` : ''}</strong></div>` : ''}
+                </div>
+                ${aNote ? `
+                  <div class="text-xs text-slate-400 bg-slate-900/60 border border-slate-800 px-3 py-2 rounded-xl">
+                    <strong>備考：</strong>${escapeHtml(aNote)}
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+
+          ${spPotentials.length > 0 ? `
+            <div class="pt-2 space-y-3">
+              <h3 class="text-xs font-bold tracking-wider text-amber-300 flex items-center gap-2 px-1">
+                <span class="w-1.5 h-4 rounded bg-amber-400"></span>
+                SP解放オートスキル
+              </h3>
+              ${spPotentials.map(sp => {
+                const spName = pickField(sp, ['潜在解放名', 'スキル名', '名前']);
+                const spDesc = pickField(sp, ['スキル説明', '説明']);
+                const spCond = pickField(sp, ['発動条件', '条件']);
+                const spTarget = pickField(sp, ['効果対象', '対象']);
+                const spContent = pickField(sp, ['効果内容', '内容']);
+                const spAmount = pickField(sp, ['効果量', '量']);
+                const spTurns = pickField(sp, ['効果ターン', 'ターン']);
+
+                return `
+                  <div class="rounded-2xl bg-gradient-to-br from-[#19162b] to-[#111322] border border-amber-400/50 p-4 sm:p-5 space-y-2.5 shadow-[0_0_20px_rgba(251,191,36,0.1)]">
+                    <div class="flex items-center gap-2">
+                      <span class="px-2.5 py-0.5 rounded-lg text-xs font-black bg-amber-400/20 text-amber-200 border border-amber-300/60">SP解放</span>
+                      <h4 class="font-serif-jp font-bold text-base text-white">${escapeHtml(spName)}</h4>
+                    </div>
+                    ${spDesc ? `
+                      <p class="text-xs sm:text-sm text-slate-200 leading-relaxed bg-slate-950/60 p-3 rounded-xl border border-slate-800/80">
+                        ${escapeHtml(spDesc)}
+                      </p>
+                    ` : ''}
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                      ${spCond ? `<div class="bg-slate-900 px-2.5 py-1.5 rounded-lg"><span class="text-slate-400 block text-[10px]">発動条件</span><strong class="text-slate-200">${escapeHtml(spCond)}</strong></div>` : ''}
+                      ${spTarget ? `<div class="bg-slate-900 px-2.5 py-1.5 rounded-lg"><span class="text-slate-400 block text-[10px]">効果対象</span><strong class="text-slate-200">${escapeHtml(spTarget)}</strong></div>` : ''}
+                      ${spContent ? `<div class="bg-slate-900 px-2.5 py-1.5 rounded-lg"><span class="text-slate-400 block text-[10px]">効果内容</span><strong class="text-amber-200">${escapeHtml(spContent)}</strong></div>` : ''}
+                      ${spAmount ? `<div class="bg-slate-900 px-2.5 py-1.5 rounded-lg"><span class="text-slate-400 block text-[10px]">効果量 / ターン</span><strong class="text-amber-300">${escapeHtml(spAmount)} ${spTurns ? `(${escapeHtml(spTurns)})` : ''}</strong></div>` : ''}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function renderPotentialsTab(potentials) {
+      if (potentials.length === 0) {
+        return `<div class="p-8 text-center rounded-2xl bg-[#101220] border border-slate-800 text-slate-400 text-sm">登録されている潜在解放データがありません。</div>`;
+      }
+
+      const formatStage = (stage) => {
+        const s = (stage || '').trim();
+        if (s === '1') return '1層目';
+        if (s === '2') return '2層目';
+        return s && s !== '無し' ? s : '潜在解放';
+      };
+
+      const sorted = [...potentials].sort((a, b) => pickField(a, ['解放段階']).localeCompare(pickField(b, ['解放段階'])));
+
+      return `
+        <div class="space-y-3">
+          ${sorted.map(p => {
+            const pStage = pickField(p, ['解放段階']);
+            const pName = pickField(p, ['潜在解放名', '名前']);
+            const pDesc = pickField(p, ['スキル説明', '説明']);
+            const pCond = pickField(p, ['発動条件', '条件']);
+            const pTarget = pickField(p, ['効果対象', '対象']);
+            const pContent = pickField(p, ['効果内容', '内容']);
+            const pAmount = pickField(p, ['効果量', '量']);
+            const pTurns = pickField(p, ['効果ターン', 'ターン']);
+
+            const stageText = formatStage(pStage);
+            const isLayer2 = stageText === '2層目';
+            return `
+              <div class="rounded-2xl bg-[#111322] border ${isLayer2 ? 'border-purple-400/50' : 'border-sky-400/40'} p-4 sm:p-5 space-y-2.5">
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-lg text-xs font-black ${isLayer2 ? 'bg-purple-500/25 text-purple-200 border border-purple-400/60' : 'bg-sky-500/20 text-sky-200 border border-sky-400/50'}">
+                    ${escapeHtml(stageText)}
+                  </span>
+                  <h4 class="font-serif-jp font-bold text-base text-white">${escapeHtml(pName)}</h4>
+                </div>
+                ${pDesc ? `
+                  <p class="text-xs sm:text-sm text-slate-200 leading-relaxed bg-slate-950/60 p-3 rounded-xl border border-slate-800/80">
+                    ${escapeHtml(pDesc)}
+                  </p>
+                ` : ''}
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                  ${pCond ? `<div class="bg-slate-900 px-2.5 py-1.5 rounded-lg"><span class="text-slate-400 block text-[10px]">発動条件</span><strong class="text-slate-200">${escapeHtml(pCond)}</strong></div>` : ''}
+                  ${pTarget ? `<div class="bg-slate-900 px-2.5 py-1.5 rounded-lg"><span class="text-slate-400 block text-[10px]">効果対象</span><strong class="text-slate-200">${escapeHtml(pTarget)}</strong></div>` : ''}
+                  ${pContent ? `<div class="bg-slate-900 px-2.5 py-1.5 rounded-lg"><span class="text-slate-400 block text-[10px]">効果内容</span><strong class="text-purple-200">${escapeHtml(pContent)}</strong></div>` : ''}
+                  ${pAmount ? `<div class="bg-slate-900 px-2.5 py-1.5 rounded-lg"><span class="text-slate-400 block text-[10px]">効果量 / ターン</span><strong class="text-amber-300">${escapeHtml(pAmount)} ${pTurns ? `(${escapeHtml(pTurns)})` : ''}</strong></div>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderCharacterTeamsTab(charId) {
+      const targetId = normId(charId);
+      const relatedTeamIds = [...new Set(
+        db.teamMembers
+          .filter(m => normId(pickField(m, ['キャラID', 'キャラクターID', 'ID'])) === targetId)
+          .map(m => normId(pickField(m, ['編成ID', 'チームID', 'ID'])))
+          .filter(Boolean)
+      )];
+
+      const teams = db.teamMasters.filter(t => relatedTeamIds.includes(normId(pickField(t, ['編成ID', 'チームID', 'ID']))));
+
+      if (teams.length === 0) {
+        return `<div class="p-8 text-center rounded-2xl bg-[#101220] border border-slate-800 text-slate-400 text-sm">このキャラクターを含むおすすめ編成はまだ登録されていません。</div>`;
+      }
+
+      return `<div class="space-y-4">${teams.map(t => renderTeamCard(t, true)).join('')}</div>`;
+    }
+
+    function renderMemoryList() {
+      const { search, rarity, trait, traitMenuOpen } = state.memFilters;
+      const fallbackMem = 'https://placehold.co/500x320/111827/64748b?text=Memory';
+
+      const filtered = db.memories.filter(m => {
+        const mRarity = pickField(m, ['レアリティ']).toUpperCase();
+        const mTraits = splitMemoryTraits(pickField(m, ['特性']));
+        const mName = pickField(m, ['残滓名', '名前']);
+        const mSkillDesc = pickField(m, ['スキル説明', '説明']);
+        const mAutoDesc = pickField(m, ['オートスキル説明']);
+
+        if (rarity !== 'ALL' && mRarity !== rarity) return false;
+        if (trait !== 'ALL' && !mTraits.includes(normTrait(trait))) return false;
+        if (search) {
+          const q = search.toLowerCase();
+          const hit = mName.toLowerCase().includes(q) ||
+                      mSkillDesc.toLowerCase().includes(q) ||
+                      mAutoDesc.toLowerCase().includes(q);
+          if (!hit) return false;
+        }
+        return true;
+      });
+
+      return `
+        <section class="space-y-5">
+          <div class="bg-[#101220]/90 border border-slate-800 rounded-2xl p-4 space-y-3 shadow-xl">
+            <div class="flex flex-col sm:flex-row gap-3">
+              <input
+                type="text"
+                value="${escapeHtml(search)}"
+                oninput="state.memFilters.search = this.value; render();"
+                placeholder="残滓名・スキル効果で検索..."
+                class="flex-1 px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-slate-100 focus:outline-none focus:border-sky-400"
+              />
+              <div class="flex flex-wrap gap-1.5 items-center">
+                <span class="text-xs text-slate-400 mr-1">レア:</span>
+                ${['ALL', 'SSR', 'SR', 'R'].map(r => `
+                  <button onclick="state.memFilters.rarity='${r}'; render();"
+                    class="px-3 py-1.5 rounded-lg text-xs font-bold border transition ${rarity === r ? 'bg-amber-400/20 border-amber-300 text-amber-200' : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200'}">
+                    ${r === 'ALL' ? 'すべて' : r}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-800/80 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-xs text-slate-400">特性：</span>
+                  <button onclick="state.memFilters.traitMenuOpen = !state.memFilters.traitMenuOpen; render();"
+                    class="px-3 py-1.5 rounded-lg text-xs font-bold border transition flex items-center gap-1.5 ${trait !== 'ALL' ? 'bg-purple-500/25 border-purple-400 text-purple-200' : 'bg-slate-900 border-slate-700 text-slate-200 hover:border-purple-400/60'}">
+                    <span>${trait === 'ALL' ? '全特性' : `特性：${escapeHtml(trait)}`}</span>
+                    <span class="text-[10px] opacity-80">${traitMenuOpen ? '▲ 閉じる' : '▼ 選択（全26種）'}</span>
+                  </button>
+                  ${trait !== 'ALL' ? `
+                    <button onclick="state.memFilters.trait = 'ALL'; render();"
+                      class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 transition">
+                      リセット
+                    </button>
+                  ` : ''}
+                </div>
+                <span class="text-[11px] text-slate-400">26種類の特性から単一で絞り込み</span>
+              </div>
+
+              ${traitMenuOpen ? `
+                <div class="p-3 rounded-xl bg-slate-950/90 border border-slate-800 flex flex-wrap gap-1.5">
+                  <button onclick="state.memFilters.trait='ALL'; state.memFilters.traitMenuOpen=false; render();"
+                    class="px-2.5 py-1 rounded-lg text-xs font-bold border transition ${trait === 'ALL' ? 'bg-purple-600 border-purple-300 text-white' : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800'}">
+                    すべて（全特性）
+                  </button>
+                  ${MEMORY_TRAITS_26.map(tr => `
+                    <button onclick="state.memFilters.trait='${escapeHtml(tr)}'; state.memFilters.traitMenuOpen=false; render();"
+                      class="px-2.5 py-1 rounded-lg text-xs font-bold border transition ${trait === tr ? 'bg-purple-600 border-purple-300 text-white' : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800'}">
+                      ${escapeHtml(tr)}
+                    </button>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs text-slate-400 px-1">
+            <span>該当廻想残滓：<strong class="text-purple-300">${filtered.length}</strong> 枚</span>
+            <span>カードを選択して詳細を表示</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${filtered.map(m => {
+              const mid = pickField(m, ['残滓ID', '廻想残滓ID', 'ID']);
+              const mName = pickField(m, ['残滓名', '名前']);
+              const mRarity = pickField(m, ['レアリティ']);
+              const mTraits = splitMemoryTraits(pickField(m, ['特性']));
+              const mDesc = pickField(m, ['スキル説明', '説明']);
+              const mImg = pickField(m, ['画像', '残滓画像']);
+              const imgSrc = normalizeImageUrl(mImg, fallbackMem);
+
+              return `
+                <div data-card-id="${escapeHtml(normId(mid))}"
+                  onclick="navigateTo('memory-detail', '${escapeHtml(mid)}')"
+                  class="${getRarityClass(mRarity)} card-transition rounded-2xl overflow-hidden cursor-pointer flex flex-col">
+                  <div class="relative aspect-[16/10] bg-slate-950 overflow-hidden">
+                    <img
+                      src="${escapeHtml(imgSrc)}"
+                      alt="${escapeHtml(mName)}"
+                      class="w-full h-full object-cover hover:scale-105 transition duration-500"
+                      onerror="this.src='${fallbackMem}'"
+                    />
+                    <div class="absolute top-2.5 left-2.5 flex flex-wrap items-center gap-1">
+                      ${getRarityBadge(mRarity)}
+                      ${mTraits.map(tr => `<span class="px-2 py-0.5 rounded bg-slate-950/85 border border-slate-700 text-[10px] font-bold text-slate-200">${escapeHtml(tr)}</span>`).join('')}
+                    </div>
+                  </div>
+                  <div class="p-4 flex-1 flex flex-col justify-between bg-[#0e101c]/95 space-y-2">
+                    <h3 class="font-serif-jp font-bold text-base text-slate-100">${escapeHtml(mName)}</h3>
+                    <p class="text-xs text-slate-400 line-clamp-2">${escapeHtml(mDesc)}</p>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderMemoryDetail(memId) {
+      const m = findMemoryById(memId);
+      if (!m) return `<div class="p-8 text-center text-slate-400">廻想残滓データが見つかりませんでした。</div>`;
+
+      const mName = pickField(m, ['残滓名', '名前']);
+      const mRarity = pickField(m, ['レアリティ']);
+      const mTraits = splitMemoryTraits(pickField(m, ['特性']));
+      const mSkillName = pickField(m, ['スキル名']);
+      const mSkillDesc = pickField(m, ['スキル説明', '説明']);
+      const mAutoName = pickField(m, ['オートスキル名']);
+      const mAutoTrait = pickField(m, ['オートスキル特性']);
+      const mAutoDesc = pickField(m, ['オートスキル説明']);
+      const mMaxEffect = pickField(m, ['最大強化効果']);
+      const mAcq = pickField(m, ['獲得方法']);
+      const mDate = pickField(m, ['実装日']);
+      const mNote = pickField(m, ['備考']);
+      const mImg = pickField(m, ['画像', '残滓画像']);
+
+      const fallbackMem = 'https://placehold.co/800x450/111827/64748b?text=Memory';
+      const imgSrc = normalizeImageUrl(mImg, fallbackMem);
+
+      return `
+        <article class="max-w-3xl mx-auto space-y-5">
+          <div class="${getRarityClass(mRarity)} rounded-3xl overflow-hidden shadow-2xl">
+            <div class="relative aspect-[16/9] bg-slate-950">
+              <img
+                src="${escapeHtml(imgSrc)}"
+                alt="${escapeHtml(mName)}"
+                class="illust-fade w-full h-full object-cover"
+                onerror="this.src='${fallbackMem}'"
+              />
+              <div class="absolute inset-0 bg-gradient-to-t from-[#0b0d17] via-transparent to-black/20"></div>
+              <div class="absolute bottom-4 left-5 right-5 flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
+                    ${getRarityBadge(mRarity)}
+                    ${mTraits.map(tr => `<span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-slate-900/90 border border-slate-600 text-slate-200">${escapeHtml(tr)}</span>`).join('')}
+                  </div>
+                  <h2 class="font-serif-jp font-black text-2xl sm:text-3xl text-white">${escapeHtml(mName)}</h2>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-5 sm:p-6 bg-[#0f111f] space-y-4">
+              <div class="rounded-2xl bg-slate-950/80 border border-sky-500/30 p-4 space-y-2">
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-400/40">廻想スキル</span>
+                  <h3 class="font-serif-jp font-bold text-base text-white">${escapeHtml(mSkillName)}</h3>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">${escapeHtml(mSkillDesc)}</p>
+              </div>
+
+              ${mAutoName ? `
+                <div class="rounded-2xl bg-slate-950/80 border border-purple-500/30 p-4 space-y-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded text-xs font-bold bg-purple-500/20 text-purple-300 border border-purple-400/40">オートスキル</span>
+                    <h3 class="font-serif-jp font-bold text-base text-white">${escapeHtml(mAutoName)}</h3>
+                    ${mAutoTrait ? `<span class="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">${escapeHtml(mAutoTrait)}</span>` : ''}
+                  </div>
+                  <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">${escapeHtml(mAutoDesc)}</p>
+                </div>
+              ` : ''}
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                ${mMaxEffect ? `
+                  <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-400/30">
+                    <span class="text-amber-300 font-bold block mb-1">最大強化効果</span>
+                    <p class="text-slate-200">${escapeHtml(mMaxEffect)}</p>
+                  </div>
+                ` : ''}
+                <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1">
+                  ${mAcq ? `<p><span class="text-slate-400">獲得方法：</span><strong class="text-slate-200">${escapeHtml(mAcq)}</strong></p>` : ''}
+                  ${mDate ? `<p><span class="text-slate-400">実装日：</span><span class="text-slate-300">${escapeHtml(mDate)}</span></p>` : ''}
+                  ${mNote ? `<p><span class="text-slate-400">備考：</span><span class="text-slate-300">${escapeHtml(mNote)}</span></p>` : ''}
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderTeamCard(team, fromDetail) {
+      const teamId = normId(pickField(team, ['編成ID', 'チームID', 'ID']));
+      const difficulty = pickField(team, ['編成難易度', '難易度']);
+      const concept = pickField(team, ['編成コンセプト', 'コンセプト']);
+      const note = pickField(team, ['備考']);
+      const rawTeamImg = pickField(team, ['編成画像', '画像']);
+
+      const members = db.teamMembers
+        .filter(m => normId(pickField(m, ['編成ID', 'チームID', 'ID'])) === teamId)
+        .sort((a, b) => Number(pickField(a, ['配置']) || 99) - Number(pickField(b, ['配置']) || 99));
+
+      const fallbackCharThumb = 'https://placehold.co/300x300/111827/64748b?text=Char';
+      const fallbackMemThumb = 'https://placehold.co/100x70/111827/64748b?text=M';
+      const teamImg = normalizeImageUrl(rawTeamImg, '');
+
+      return `
+        <div class="rounded-3xl bg-[#111322] border border-slate-700/80 p-4 sm:p-6 shadow-xl space-y-4">
+          <div class="space-y-1.5 border-b border-slate-800 pb-3">
+            ${difficulty ? `
+              <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-200 border border-amber-400/40">
+                ${escapeHtml(difficulty)}
+              </span>
+            ` : ''}
+            <h3 class="font-serif-jp font-bold text-base sm:text-lg text-white">${escapeHtml(concept || `編成 ${teamId}`)}</h3>
+            ${note ? `<p class="text-xs text-slate-300 leading-relaxed">${escapeHtml(note)}</p>` : ''}
+          </div>
+
+          ${teamImg ? `
+            <div class="rounded-2xl overflow-hidden border border-slate-800">
+              <img src="${escapeHtml(teamImg)}" alt="編成画像" class="w-full max-h-64 object-cover" />
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            ${members.map(mem => {
+              const rawCharId = pickField(mem, ['キャラID', 'キャラクターID', 'ID']);
+              const pos = pickField(mem, ['配置']);
+              const role = pickField(mem, ['編成内の役割', '役割']);
+              const char = findCharacterById(rawCharId);
+
+              const eqLink = db.teamMemories.find(tm =>
+                normId(pickField(tm, ['編成ID', 'チームID', 'ID'])) === teamId &&
+                normId(pickField(tm, ['キャラID', 'キャラクターID'])) === normId(rawCharId)
+              );
+              const rawMemId = eqLink ? pickField(eqLink, ['廻想残滓ID', '残滓ID']) : '';
+              const memory = rawMemId ? findMemoryById(rawMemId) : null;
+
+              const charCanonicalId = char ? pickField(char, ['キャラID', 'キャラクターID', 'ID']) : rawCharId;
+              const charDisplayName = char ? pickField(char, ['キャラクター名', '名前']) : (rawCharId || '未設定');
+              const charThumb = char ? normalizeImageUrl(pickField(char, ['キャラクター画像', '画像']), fallbackCharThumb) : fallbackCharThumb;
+              const memThumb = memory ? normalizeImageUrl(pickField(memory, ['画像', '残滓画像']), fallbackMemThumb) : fallbackMemThumb;
+              const memIdVal = memory ? pickField(memory, ['残滓ID', '廻想残滓ID', 'ID']) : '';
+              const memNameVal = memory ? pickField(memory, ['残滓名', '名前']) : '';
+
+              return `
+                <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-2.5 flex flex-col justify-between space-y-2.5">
+                  <div onclick="${charCanonicalId ? `navigateTo('character-detail', '${escapeHtml(charCanonicalId)}', ${fromDetail})` : ''}"
+                    class="${charCanonicalId ? 'cursor-pointer group' : ''} space-y-1.5">
+                    <div class="flex items-center justify-between text-[10px]">
+                      <span class="px-1.5 py-0.5 rounded bg-slate-800 text-sky-300 font-bold">配置 ${escapeHtml(pos || '-')}</span>
+                      ${role ? `<span class="text-amber-300 font-bold truncate max-w-[90px]">${escapeHtml(role)}</span>` : ''}
+                    </div>
+
+                    <div class="relative aspect-[4/4] rounded-xl overflow-hidden bg-slate-900 border border-slate-700">
+                      <img
+                        src="${escapeHtml(charThumb)}"
+                        alt="${escapeHtml(charDisplayName)}"
+                        class="w-full h-full object-cover object-top group-hover:scale-105 transition"
+                        onerror="this.src='${fallbackCharThumb}'"
+                      />
+                    </div>
+                    <p class="font-bold text-xs text-slate-100 truncate group-hover:text-sky-300 transition">
+                      ${escapeHtml(charDisplayName)}
+                    </p>
+                  </div>
+
+                  <div class="pt-2 border-t border-slate-800/90">
+                    ${memory ? `
+                      <div onclick="navigateTo('memory-detail', '${escapeHtml(memIdVal)}', ${fromDetail})"
+                        class="cursor-pointer group flex items-center gap-2 p-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/70 transition">
+                        <img src="${escapeHtml(memThumb)}"
+                          class="w-10 h-7 rounded object-cover shrink-0"
+                          onerror="this.src='${fallbackMemThumb}'" />
+                        <span class="text-[11px] font-bold text-purple-200 group-hover:text-white truncate">
+                          ${escapeHtml(memNameVal)}
+                        </span>
+                      </div>
+                    ` : `
+                      <div class="text-[10px] text-slate-500 text-center py-1.5">残滓指定なし</div>
+                    `}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function openDataModal() {
+      document.getElementById('data-modal').classList.remove('hidden');
+    }
+    function closeDataModal() {
+      document.getElementById('data-modal').classList.add('hidden');
+    }
+
+    function setLoadStatus(msg, isError = false) {
+      const el = document.getElementById('load-status');
+      el.classList.remove('hidden', 'text-emerald-300', 'text-rose-300');
+      el.classList.add(isError ? 'text-rose-300' : 'text-emerald-300');
+      el.textContent = msg;
+    }
+
+    function extractSheetId(input) {
+      if (!input) return DEFAULT_SHEET_ID;
+      const match = input.match(/\/d\/([a-zA-Z0-9-_]+)/);
+      return match ? match[1] : input.trim();
+    }
+
+    async function fetchSheetDataById(sheetId, silent = false) {
+      const sheetConfigs = [
+        { key: 'characters', name: 'キャラクター' },
+        { key: 'skills', name: 'スキル' },
+        { key: 'autoskills', name: 'オートスキル' },
+        { key: 'potentials', name: '潜在解放' },
+        { key: 'memories', name: '廻想残滓' },
+        { key: 'teamMasters', name: '編成マスター' },
+        { key: 'teamMembers', name: '編成メンバー' },
+        { key: 'teamMemories', name: '編成残滓' }
+      ];
+
+      if (!silent) setLoadStatus('全8シートのデータを読み込み中...');
+      const newDb = {};
+      let loadedCount = 0;
+      const failedSheets = [];
+
+      for (const cfg of sheetConfigs) {
+        const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(cfg.name)}&_=${Date.now()}`;
+        try {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const csvText = await res.text();
+          if (!csvText || csvText.trim().startsWith('<!DOCTYPE') || csvText.trim().startsWith('<html')) {
+            throw new Error('非CSVレスポンス');
+          }
+          const parsed = Papa.parse(csvText, { header: true, skipEmptyLines: true });
+          newDb[cfg.key] = (parsed.data || []).filter(row =>
+            Object.values(row).some(v => v !== null && v !== undefined && String(v).trim() !== '')
+          );
+          loadedCount++;
+        } catch (err) {
+          newDb[cfg.key] = [];
+          failedSheets.push(cfg.name);
+        }
+      }
+
+      if (loadedCount === 0 || (newDb.characters.length === 0 && newDb.memories.length === 0)) {
+        if (!silent) {
+          setLoadStatus('読み込みに失敗しました。スプレッドシートが「ウェブに公開」になっているか確認してください。', true);
+        }
+        return false;
+      }
+
+      db = newDb;
+      localStorage.setItem('fanpare_zukan_db_v4', JSON.stringify(db));
+      if (!silent) {
+        const warnText = failedSheets.length > 0 ? `（取得失敗: ${failedSheets.join('・')}）` : '';
+        setLoadStatus(`読み込み完了！キャラ ${db.characters.length}件 / オートスキル ${db.autoskills.length}件 / 残滓 ${db.memories.length}件 / 編成 ${db.teamMasters.length}件 ${warnText}`);
+      }
+      render();
+      return true;
+    }
+
+    async function loadFromGoogleSheet() {
+      const raw = document.getElementById('sheet-url-input').value;
+      const sheetId = extractSheetId(raw);
+      if (!sheetId) {
+        setLoadStatus('スプレッドシートのURLまたはIDを入力してください。', true);
+        return;
+      }
+      await fetchSheetDataById(sheetId, false);
+    }
+
+    function loadFromCsvFiles(event) {
+      const files = Array.from(event.target.files || []);
+      if (files.length === 0) return;
+
+      const nameMap = [
+        { match: 'キャラクター', key: 'characters' },
+        { match: 'オートスキル', key: 'autoskills' },
+        { match: 'スキル', key: 'skills' },
+        { match: '潜在解放', key: 'potentials' },
+        { match: '廻想残滓', key: 'memories' },
+        { match: '編成マスター', key: 'teamMasters' },
+        { match: '編成メンバー', key: 'teamMembers' },
+        { match: '編成残滓', key: 'teamMemories' }
+      ];
+
+      let processed = 0;
+      files.forEach(file => {
+        const target = nameMap.find(m => file.name.includes(m.match));
+        if (!target) return;
+        Papa.parse(file, {
+          header: true,
+          skipEmptyLines: true,
+          complete: (results) => {
+            db[target.key] = results.data || [];
+            processed++;
+            localStorage.setItem('fanpare_zukan_db_v4', JSON.stringify(db));
+            setLoadStatus(`${processed}個のCSVファイルを読み込みました！`);
+            render();
+          }
+        });
+      });
+    }
+
+    function resetToSampleData() {
+      db = JSON.parse(JSON.stringify(SAMPLE_DB));
+      localStorage.removeItem('fanpare_zukan_db_v4');
+      setLoadStatus('初期サンプルデータにリセットしました。');
+      render();
+    }
+
+    const canvas = document.getElementById('fx-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    let shockwaves = [];
+    let lightningBolts = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function toggleEffect() {
+      state.effectEnabled = !state.effectEnabled;
+      const btn = document.getElementById('fx-toggle-btn');
+      const dot = document.getElementById('fx-dot');
+      const label = document.getElementById('fx-label');
+
+      if (state.effectEnabled) {
+        btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold border transition flex items-center gap-1.5 bg-sky-500/15 border-sky-400/50 text-sky-300 hover:bg-sky-500/25';
+        dot.className = 'w-2 h-2 rounded-full bg-sky-400 animate-pulse';
+        label.textContent = '呪力エフェクト ON';
+      } else {
+        btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold border transition flex items-center gap-1.5 bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200';
+        dot.className = 'w-2 h-2 rounded-full bg-slate-500';
+        label.textContent = '呪力エフェクト OFF';
+        particles = [];
+        shockwaves = [];
+        lightningBolts = [];
+      }
+    }
+
+    function spawnTouchEffect(x, y) {
+      if (!state.effectEnabled) return;
+
+      const isBlackFlash = Math.random() < 0.03;
+
+      if (isBlackFlash) {
+        shockwaves.push({ x, y, radius: 4, maxRadius: 150, alpha: 1, color: '#ef4444', lineWidth: 5, isBlackFlash: true });
+        shockwaves.push({ x, y, radius: 2, maxRadius: 95, alpha: 0.95, color: '#000000', lineWidth: 8, isBlackFlash: true });
+
+        for (let b = 0; b < 7; b++) {
+          const angle = (Math.PI * 2 * b) / 7 + (Math.random() - 0.5) * 0.5;
+          const segments = [{ x, y }];
+          let cx = x, cy = y;
+          for (let s = 0; s < 5; s++) {
+            const dist = 16 + Math.random() * 20;
+            const jitter = (Math.random() - 0.5) * 0.9;
+            cx += Math.cos(angle + jitter) * dist;
+            cy += Math.sin(angle + jitter) * dist;
+            segments.push({ x: cx, y: cy });
+          }
+          lightningBolts.push({ segments, alpha: 1 });
+        }
+
+        for (let i = 0; i < 34; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 2.5 + Math.random() * 6.5;
+          particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            size: 2.5 + Math.random() * 4,
+            alpha: 1,
+            decay: 0.024 + Math.random() * 0.015,
+            color: i % 3 === 0 ? '#111111' : '#ef4444',
+            glow: '#dc2626'
+          });
+        }
+      } else {
+        shockwaves.push({ x, y, radius: 4, maxRadius: 68, alpha: 0.85, color: '#38bdf8', lineWidth: 2.5, isBlackFlash: false });
+        for (let i = 0; i < 16; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 1 + Math.random() * 3.2;
+          particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 0.6,
+            size: 2 + Math.random() * 3,
+            alpha: 0.95,
+            decay: 0.028 + Math.random() * 0.015,
+            color: i % 2 === 0 ? '#38bdf8' : '#818cf8',
+            glow: '#38bdf8'
+          });
+        }
+      }
+    }
+
+    window.addEventListener('pointerdown', (e) => {
+      spawnTouchEffect(e.clientX, e.clientY);
+    });
+
+    function animateEffects() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i];
+        sw.radius += (sw.maxRadius - sw.radius) * 0.16;
+        sw.alpha -= sw.isBlackFlash ? 0.035 : 0.045;
+        if (sw.alpha <= 0) {
+          shockwaves.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+        ctx.strokeStyle = sw.color;
+        ctx.globalAlpha = Math.max(0, sw.alpha);
+        ctx.lineWidth = sw.lineWidth;
+        ctx.shadowBlur = sw.isBlackFlash ? 20 : 12;
+        ctx.shadowColor = sw.color;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (let i = lightningBolts.length - 1; i >= 0; i--) {
+        const bolt = lightningBolts[i];
+        bolt.alpha -= 0.055;
+        if (bolt.alpha <= 0) {
+          lightningBolts.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.beginPath();
+        bolt.segments.forEach((pt, idx) => {
+          if (idx === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 3;
+        ctx.globalAlpha = Math.max(0, bolt.alpha);
+        ctx.shadowBlur = 16;
+        ctx.shadowColor = '#dc2626';
+        ctx.stroke();
+
+        ctx.strokeStyle = '#09090b';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= 0.95;
+        p.vy *= 0.95;
+        p.alpha -= p.decay;
+        if (p.alpha <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = p.glow;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      requestAnimationFrame(animateEffects);
+    }
+    animateEffects();
+
+    render();
+    fetchSheetDataById(DEFAULT_SHEET_ID, true);
+  </script>
+</body>
+</html>
